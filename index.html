@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>To-Do List 🩷</title>
+<style>
+:root {
+  --pink: #f4c2c2;
+  --cream: #fffaf0;
+  --dark: #333;
+  --soft: #ffeef2;
+  --accent: #e89cae;
+}
+
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: var(--cream);
+  margin: 0;
+  color: var(--dark);
+}
+
+header {
+  background: var(--pink);
+  padding: 1rem 2rem;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: bold;
+  border-bottom: 3px solid var(--accent);
+}
+
+.container {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 1rem;
+}
+
+.sidebar {
+  flex: 1;
+  min-width: 200px;
+  background: var(--soft);
+  padding: 1rem;
+  border-radius: 12px;
+  margin-right: 1rem;
+  height: fit-content;
+}
+
+.main {
+  flex: 3;
+  min-width: 300px;
+  background: white;
+  padding: 1rem;
+  border-radius: 12px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+}
+
+/* Forms & Inputs */
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+input, select, button, textarea {
+  padding: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 0.9rem;
+}
+
+input:focus, textarea:focus {
+  outline: 2px solid var(--accent);
+}
+
+button {
+  background: var(--pink);
+  border: none;
+  cursor: pointer;
+  transition: 0.2s;
+}
+button:hover {
+  background: var(--accent);
+  color: white;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 50px;
+  flex: 1 1 100%;
+}
+
+/* Table */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+
+th, td {
+  border-bottom: 1px solid #ddd;
+  padding: 12px;
+  text-align: left;
+  vertical-align: top;
+  white-space: normal;
+  word-break: break-word;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  background: var(--cream);
+  z-index: 2;
+}
+
+tr:hover {
+  background: var(--soft);
+}
+
+.taskname {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.muted {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.85em;
+  opacity: 0.7;
+  line-height: 1.3;
+}
+
+.actions button {
+  margin-right: 0.5rem;
+}
+
+/* Mobile-friendly */
+@media (max-width: 700px) {
+  table, thead, tbody, th, td, tr {
+    display: block;
+    width: 100%;
+  }
+  tr { margin-bottom: 15px; }
+  td {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px;
+  }
+  td::before {
+    content: attr(data-label);
+    font-weight: bold;
+    margin-right: 10px;
+  }
+}
+</style>
+</head>
+<body>
+<header>🌸 To-Do List 🩷 🌸</header>
+<div class="container">
+  <aside class="sidebar">
+    <h3>Filters</h3>
+    <label>Status:
+      <select id="filter-status">
+        <option value="">All</option>
+        <option>Not started</option>
+        <option>Working on it</option>
+        <option>Done</option>
+      </select>
+    </label><br><br>
+    <label>Priority:
+      <select id="filter-priority">
+        <option value="">All</option>
+        <option>Low</option>
+        <option>Medium</option>
+        <option>High</option>
+      </select>
+    </label><br><br>
+    <input type="text" id="search" class="pill" placeholder="🔍 Search tasks">
+    <br><br>
+    <button onclick="clearAll()">Clear All</button>
+  </aside>
+
+  <main class="main">
+    <form id="taskform">
+      <input id="taskinput" placeholder="Task name" required>
+      <input type="date" id="duedate">
+      <select id="priority">
+        <option>Low</option>
+        <option>Medium</option>
+        <option>High</option>
+      </select>
+      <select id="status">
+        <option>Not started</option>
+        <option>Working on it</option>
+        <option>Done</option>
+      </select>
+      <textarea id="notes" placeholder="Notes (optional)"></textarea>
+      <button type="submit">Add</button>
+    </form>
+    <table id="tasktable">
+      <thead>
+        <tr><th>Task</th><th>Due</th><th>Priority</th><th>Status</th><th>Created</th><th>Actions</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </main>
+</div>
+
+<script>
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+}
+function getFutureDate(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().split("T")[0];
+}
+
+// --- Load & Save ---
+let tasks = [];
+
+if (localStorage.getItem('coquette_tasks')) {
+  tasks = JSON.parse(localStorage.getItem('coquette_tasks'));
+} else {
+  tasks = [
+    {id: uid(), name:'Prepare presentation', due:getFutureDate(7), priority:'High', status:'Working on it', created:new Date().toISOString()},
+    {id: uid(), name:'Grocery run', due:getFutureDate(1), priority:'Low', status:'Not started', created:new Date().toISOString()},
+    {id: uid(), name:'Study for math test', due:getFutureDate(3), priority:'Medium', status:'Working on it', created:new Date().toISOString()},
+  ];
+  save();
+}
+
+function save() {
+  localStorage.setItem('coquette_tasks', JSON.stringify(tasks));
+}
+
+// --- Form Submit ---
+const form = document.getElementById('taskform');
+form.onsubmit = e => {
+  e.preventDefault();
+  const t = {
+    id: uid(),
+    name: document.getElementById('taskinput').value,
+    due: document.getElementById('duedate').value,
+    priority: document.getElementById('priority').value,
+    status: document.getElementById('status').value,
+    notes: document.getElementById('notes').value,
+    created: new Date().toISOString()
+  };
+  tasks.push(t);
+  save();
+  form.reset();
+  render();
+};
+
+// --- Clear All ---
+function clearAll() {
+  if (confirm("Clear all tasks?")) {
+    tasks = [];
+    save();
+    render();
+  }
+}
+
+// --- Filters ---
+const fs = document.getElementById('filter-status');
+const fp = document.getElementById('filter-priority');
+const search = document.getElementById('search');
+[fs, fp, search].forEach(el => el.oninput = render);
+
+// --- Render ---
+function render() {
+  const tbody = document.querySelector("#tasktable tbody");
+  tbody.innerHTML = "";
+  let list = tasks.slice();
+
+  if (fs.value) list = list.filter(t=>t.status===fs.value);
+  if (fp.value) list = list.filter(t=>t.priority===fp.value);
+  if (search.value.trim()) {
+    const q = search.value.toLowerCase();
+    list = list.filter(t=>t.name.toLowerCase().includes(q) || (t.notes||"").toLowerCase().includes(q));
+  }
+
+  for (const t of list) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="taskname" data-label="Task">${t.name}${t.notes?`<span class="muted">${t.notes}</span>`:""}</td>
+      <td data-label="Due">${t.due||""}</td>
+      <td data-label="Priority">${t.priority}</td>
+      <td data-label="Status">${t.status}</td>
+      <td data-label="Created">${new Date(t.created).toLocaleDateString()}</td>
+      <td class="actions" data-label="Actions">
+        <button onclick="editTask('${t.id}')">✏️</button>
+        <button onclick="deleteTask('${t.id}')">🗑</button>
+      </td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+// --- Edit / Delete ---
+function editTask(id) {
+  const t = tasks.find(x=>x.id===id);
+  if (!t) return;
+  document.getElementById('taskinput').value = t.name;
+  document.getElementById('duedate').value = t.due;
+  document.getElementById('priority').value = t.priority;
+  document.getElementById('status').value = t.status;
+  document.getElementById('notes').value = t.notes||"";
+  deleteTask(id);
+}
+function deleteTask(id) {
+  tasks = tasks.filter(x=>x.id!==id);
+  save();
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
